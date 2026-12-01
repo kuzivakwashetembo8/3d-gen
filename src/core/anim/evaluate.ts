@@ -106,6 +106,14 @@ export interface BakedClip {
   frames: Frame[];
 }
 
+export interface RifleSupport {
+  /** Palm coordinates across and under the handguard, relative to the grip in metres. */
+  x: number;
+  y: number;
+  minZ: number;
+  maxZ: number;
+}
+
 export class Animator {
   readonly restLocal: Q[];
   private restOffset: Vec3[];
@@ -125,7 +133,11 @@ export class Animator {
   private fits = new Map<string, { rot: Q; supportZ: number }>();
 
   /** `face`: the character's blend-shape names and resting (expression) weights, if it has face shapes. */
-  constructor(readonly rig: Rig, readonly face?: { names: string[]; defaults: number[] }) {
+  constructor(
+    readonly rig: Rig,
+    readonly face?: { names: string[]; defaults: number[] },
+    private readonly rifleSupport?: RifleSupport,
+  ) {
     const B = rig.bones;
     this.restWorld = B.map((b) => quatOf(b.rot));
     this.restLocal = B.map((b, i) => (b.parent < 0 ? this.restWorld[i] : qmul(qconj(this.restWorld[b.parent]), this.restWorld[i])));
@@ -318,8 +330,10 @@ export class Animator {
       f = this.weaponFit(raw.frame, this.socket);
       // Handguard where this body's support arm comfortably reaches it in the aim pose
       // (same clamp as the rifle model).
-      f.supportZ = Math.min(SUPPORT_MAX, Math.max(SUPPORT_MIN, f.supportZ));
-      if (kind === 'rifle') f.supportZ = this.reachableZ(f.rot, raw.world, raw.pos, f.supportZ, SUPPORT_MIN, 0.93);
+      const support = kind === 'rifle' ? this.rifleSupport : undefined;
+      const min = support?.minZ ?? SUPPORT_MIN;
+      f.supportZ = Math.min(support?.maxZ ?? SUPPORT_MAX, Math.max(min, f.supportZ));
+      if (kind === 'rifle') f.supportZ = this.reachableZ(f.rot, raw.world, raw.pos, f.supportZ, min, 0.93);
       this.fits.set(kind, f);
     }
     return f;
@@ -336,12 +350,17 @@ export class Animator {
     const dirW = norm(qrot(sw, [-0.35, 0.2, 0.91]));
     const palmW = norm(qrot(sw, [0, 1, 0]));
     // If this pose puts the handguard out of reach, slide the hand back along it (it is ~30 cm long).
-    const z = this.reachableZ(fit.rot, world, pos, fit.supportZ, fit.supportZ - 0.12, 0.96);
-    const C = at([0, 0.033, z]);
+    const minZ = Math.max(this.rifleSupport?.minZ ?? -Infinity, fit.supportZ - 0.12);
+    const z = this.reachableZ(fit.rot, world, pos, fit.supportZ, minZ, 0.96);
+    const C = at(this.supportPoint(z));
     const wrist: Vec3 = [0, 1, 2].map((d) => C[d] - dirW[d] * 0.05 * k - palmW[d] * 0.02 * k) as Vec3;
     const { cd, origin } = this.chestSpace(world, pos);
     const inv = qconj(cd);
     return { ...t, pos: qrot(inv, sub3(wrist, origin)).map((x) => x / k) as Vec3, dir: qrot(inv, dirW), palm: qrot(inv, palmW) };
+  }
+
+  private supportPoint(z: number): Vec3 {
+    return [this.rifleSupport?.x ?? 0, this.rifleSupport?.y ?? 0.033, z];
   }
 
   /**
@@ -357,7 +376,7 @@ export class Animator {
     const sw = qmul(world[this.socket], fitRot);
     const dirW = norm(qrot(sw, [-0.35, 0.2, 0.91])), palmW = norm(qrot(sw, [0, 1, 0]));
     for (let z = zMax; z > zMin; z -= 0.005) {
-      const C = add3(pos[this.socket], qrot(sw, [0, 0.033, z]));
+      const C = add3(pos[this.socket], qrot(sw, this.supportPoint(z)));
       const w: Vec3 = [0, 1, 2].map((d) => C[d] - dirW[d] * 0.05 * k - palmW[d] * 0.02 * k) as Vec3;
       if (dist(w, pos[arm]) <= reach) return z;
     }
