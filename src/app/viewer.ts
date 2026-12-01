@@ -41,10 +41,14 @@ export class Viewer {
   wireframe = false;
   showSkeleton = false;
 
-  constructor(private canvas: HTMLCanvasElement, private textureUrl: (file: string) => string) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    this.renderer.shadowMap.enabled = true;
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private textureUrl: (file: string) => string,
+    lightweight = false,
+  ) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !lightweight, preserveDrawingBuffer: !lightweight });
+    this.renderer.setPixelRatio(lightweight ? 1 : Math.min(devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = !lightweight;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.1;
     this.scene.background = new THREE.Color('#2b2f38');
@@ -54,8 +58,8 @@ export class Viewer {
 
     const key = new THREE.DirectionalLight('#fff4ea', 2.4);
     key.position.set(2, 4, 3);
-    key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    key.castShadow = !lightweight;
+    if (!lightweight) key.shadow.mapSize.set(2048, 2048);
     key.shadow.bias = -0.0004;
     key.shadow.normalBias = 0.015;
     Object.assign(key.shadow.camera, { left: -1.5, right: 1.5, top: 2.5, bottom: -0.5, near: 0.5, far: 12 });
@@ -84,11 +88,14 @@ export class Viewer {
 
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
-    const loop = () => {
+    let lastRender = -Infinity;
+    const loop = (now = performance.now()) => {
+      requestAnimationFrame(loop);
+      if (lightweight && now - lastRender < 1000 / 30 - 0.5) return;
+      lastRender = now;
       this.tick();
       this.controls.update();
       this.renderer.render(this.scene, this.camera);
-      requestAnimationFrame(loop);
     };
     loop();
   }
@@ -215,8 +222,8 @@ export class Viewer {
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
     const loader = new GLTFLoader();
     const [model, prop] = await Promise.all([
-      loader.loadAsync(new URL('SOLDIER_Ivory_Amber_Animated.glb', base).href),
-      loader.loadAsync(new URL('SOLDIER_Weapon.glb', base).href),
+      loader.loadAsync(new URL('SOLDIER_Preview.glb', base).href),
+      loader.loadAsync(new URL('SOLDIER_Weapon_Preview.glb', base).href),
     ]);
     const clips = new Map(model.animations.map(clip => [clip.name, clip]));
     if (clips.size !== catalog.length || catalog.some(clip => !clips.has(clip.name)))
@@ -229,7 +236,7 @@ export class Viewer {
     this.baked = { root: model.scene, mixer: new THREE.AnimationMixer(model.scene), clips };
     model.scene.traverse(object => {
       if (object instanceof THREE.SkinnedMesh) {
-        object.castShadow = true;
+        object.castShadow = false;
         // Animated limbs can leave the static bind-pose bounds.
         object.frustumCulled = false;
       }

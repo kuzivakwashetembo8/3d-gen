@@ -15,3 +15,9 @@ The binding runs in TypeScript so the existing Node build can produce the review
 The animated GLB includes 70 clips, 69 joints including end joints and the weapon socket, and 34 facial targets. Facial targets are fitted to the soldier's geometry and visibility is limited by the visor. Vehicle and seated clips contain character animation. In-scene chairs and vehicles need their own alignment. The animated GLB is about 28 MB and the separately attachable weapon is about 0.8 MB. The animation export uses uncompressed geometry so it can be loaded without a Draco decoder.
 
 All export and review work is scoped to 3d-gen. Delivery to Age of Abundance is a separate handoff.
+
+## Lightweight review
+
+The Soldier preset loads a dedicated review LOD with 18,541 triangles including the optional weapon, compared with 334,385 in the full asset. The build checks a 20,000-triangle budget and reimports and samples all 70 clips on both assets. The shared viewer uses 1× pixel density, caps rendering at 30 fps, and disables shadows and multisample antialiasing for Soldier review. The preview still carries the original animation catalog and facial targets. The full model is not the default render asset.
+
+For Meridian crowd rendering, this preview LOD is an intermediate step. A separate crowd path still needs measured frame budgets, aggressive distance LODs, no distant facial targets, shared materials with instanced animation, and animation update rates based on visibility and distance.

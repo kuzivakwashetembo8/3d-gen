@@ -24,7 +24,7 @@ const assetsUrl = new URL(`${import.meta.env.BASE_URL}assets/`, location.href).h
 const lib = await new AssetLibrary(fetchSource(assetsUrl)).initCatalog();
 // Building and exporting run in a worker, so the UI and the 3D view never freeze.
 const engine = new Engine(lib, assetsUrl);
-const viewer = new Viewer($<HTMLCanvasElement>('#viewport'), (f) => lib.textureUrl(f));
+const viewer = new Viewer($<HTMLCanvasElement>('#viewport'), (f) => lib.textureUrl(f), soldier);
 const store = new Store();
 
 const base = { lib, cat: lib.catalog, viewer, engine, store };

@@ -10,6 +10,7 @@ import { exportGLB } from '../../src/export/glb';
 import { buildRig, direction, position, rigidBone, skinning, weaponFrame } from './bind';
 import { faceOffsets } from './face';
 import { loadSource, type Part } from './source';
+import { previewParts } from './lod';
 import landmarks from './landmarks.json';
 
 const source = new URL('../../public/SOLDIER_Ivory_Amber%20(optimized).glb', import.meta.url);
@@ -92,10 +93,15 @@ function makeMesh(parts: Part[], weapon: boolean): MeshData {
 const isWeapon = (p: Part) => p.name.startsWith('WEAPON');
 const character = makeMesh(parts.filter(p => !isWeapon(p)), false);
 const prop = makeMesh(parts.filter(isWeapon), true);
+const preview = await previewParts(parts);
+const previewCharacter = makeMesh(preview.filter(p => !isWeapon(p)), false);
+const previewProp = makeMesh(preview.filter(isWeapon), true);
 const clips = CLIPS.map(clip => ({ name: clip.name, loop: clip.loop, ...animator.bake(clip) }));
 for (const [filename, data] of [
   ['SOLDIER_Ivory_Amber_Animated.glb', exportGLB(character, 'Soldier', new Map(), rig, clips)],
   ['SOLDIER_Weapon.glb', exportGLB(prop, 'Soldier weapon', new Map())],
+  ['SOLDIER_Preview.glb', exportGLB(previewCharacter, 'Soldier preview', new Map(), rig, clips)],
+  ['SOLDIER_Weapon_Preview.glb', exportGLB(previewProp, 'Soldier weapon preview', new Map())],
 ] as const) {
   const path = join(output, filename);
   mkdirSync(dirname(path), { recursive: true });
