@@ -9,7 +9,7 @@ import { $, el } from './dom';
 /** Quick buttons for the most common clips; everything else is in the browser. */
 const QUICK = ['bind', 'idle', 'walk', 'run'];
 
-export function animationBar(ctx: Ctx): { playClip: (id: string) => void; setActive: (id: string) => void } {
+export function animationBar(ctx: Ctx, baked = false): { playClip: (id: string) => void; setActive: (id: string) => void } {
   const { store, viewer } = ctx;
   const animBar = $('#anim-bar');
   const progress = el('div', { className: 'anim-progress' }, el('div'));
@@ -54,7 +54,8 @@ export function animationBar(ctx: Ctx): { playClip: (id: string) => void; setAct
   for (const s of ['0.25', '0.5', '1', '1.5']) speed.append(new Option(`${s}×`, s));
   speed.value = '1';
   speed.addEventListener('change', () => (viewer.speed = Number(speed.value)));
-  animBar.append(rmLabel, speed, progress);
+  if (!baked) animBar.append(rmLabel);
+  animBar.append(speed, progress);
   viewer.onTick = (clip, t) => {
     (progress.firstChild as HTMLElement).style.width = clip ? `${(t / clip.duration) * 100}%` : '0%';
   };

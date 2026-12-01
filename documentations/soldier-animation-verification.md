@@ -5,7 +5,7 @@ The soldier uses the optimized GLB committed under `public/`. The source geometr
 ## Build and review
 
 - Run `npm run soldier:export` and `npm run soldier:check` to generate and inspect the GLBs under `out/soldier/`.
-- Run `npm run build` to generate the regular site and the `/soldier/` review route. The review page plays the catalog, honors each clip's loop behavior, supports scrubbing, and lets the reviewer toggle the separate weapon on the right-hand socket.
+- Run `npm run build` to generate the regular site and the shared `/app/#preset=Soldier` review route. The review page plays the catalog, honors each clip's loop behavior, uses the shared clip controls, and lets the reviewer toggle the separate weapon on the right-hand socket.
 - The check reloads both assets through Three.js, compares the exact clip catalog and source triangle count, verifies skin indices and normalized weights, checks the bind pose, and samples each clip for finite deformation.
 
 ## Asset choices

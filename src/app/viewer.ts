@@ -17,6 +17,9 @@ export class Viewer {
   private helper: THREE.SkeletonHelper | null = null;
   private bones: THREE.Bone[] = [];
   private animator: Animator | null = null;
+  private baked: { root: THREE.Group; mixer: THREE.AnimationMixer; clips: Map<string, THREE.AnimationClip> } | null = null;
+  private bakedAction: THREE.AnimationAction | null = null;
+  private previewProp: THREE.Group | null = null;
   private clip: Clip | null = null;
   private clipStart = 0;
   speed = 1;
@@ -207,6 +210,42 @@ export class Viewer {
     }
   }
 
+  /** Show the published skinned asset using the same canvas and scene as generated humans. */
+  async showSoldier(base: URL, catalog: readonly Clip[]) {
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const loader = new GLTFLoader();
+    const [model, prop] = await Promise.all([
+      loader.loadAsync(new URL('SOLDIER_Ivory_Amber_Animated.glb', base).href),
+      loader.loadAsync(new URL('SOLDIER_Weapon.glb', base).href),
+    ]);
+    const clips = new Map(model.animations.map(clip => [clip.name, clip]));
+    if (clips.size !== catalog.length || catalog.some(clip => !clips.has(clip.name)))
+      throw new Error('The soldier animation catalog is incomplete');
+    const socket = model.scene.getObjectByName('WeaponR');
+    if (!socket) throw new Error('The soldier weapon socket is missing');
+    socket.add(prop.scene);
+    prop.scene.visible = false;
+    this.previewProp = prop.scene;
+    this.baked = { root: model.scene, mixer: new THREE.AnimationMixer(model.scene), clips };
+    model.scene.traverse(object => {
+      if (object instanceof THREE.SkinnedMesh) {
+        object.castShadow = true;
+        // Animated limbs can leave the static bind-pose bounds.
+        object.frustumCulled = false;
+      }
+    });
+    this.scene.add(model.scene);
+    this.height = this.framedHeight = 1.8;
+    this.frame();
+    this.drawSkeleton();
+    this.setWireframe(this.wireframe);
+    this.play(this.clip);
+  }
+
+  showPreviewProp(visible: boolean) {
+    if (this.previewProp) this.previewProp.visible = visible;
+  }
+
   private faceMode = false;
 
   private frame() {
@@ -235,8 +274,9 @@ export class Viewer {
       this.helper.dispose();
       this.helper = null;
     }
-    if (!this.mesh || !this.bones.length) return;
-    this.helper = new THREE.SkeletonHelper(this.mesh);
+    const root = this.baked?.root ?? (this.bones.length ? this.mesh : null);
+    if (!root) return;
+    this.helper = new THREE.SkeletonHelper(root);
     (this.helper.material as THREE.LineBasicMaterial).depthTest = false;
     this.helper.renderOrder = 10;
     this.helper.visible = this.showSkeleton;
@@ -244,6 +284,17 @@ export class Viewer {
   }
 
   private tick() {
+    if (this.baked) {
+      if (this.clip && this.bakedAction) {
+        const elapsed = Math.max(0, (performance.now() / 1000 - this.clipStart) * this.speed);
+        const { duration, loop } = this.clip;
+        const time = loop ? elapsed % duration : Math.min(elapsed, duration);
+        this.bakedAction.time = Math.min(time, this.bakedAction.getClip().duration);
+        this.baked.mixer.update(0);
+        this.onTick?.(this.clip, time);
+      } else this.onTick?.(null, 0);
+      return;
+    }
     if (!this.animator) return;
     const now = performance.now() / 1000;
     let t = 0;
@@ -325,6 +376,12 @@ export class Viewer {
     }
     this.clip = clip;
     this.clipStart = performance.now() / 1000;
+    if (this.baked) {
+      this.bakedAction?.stop();
+      const bakedClip = clip && this.baked.clips.get(clip.name);
+      this.bakedAction = bakedClip ? this.baked.mixer.clipAction(bakedClip).reset().setLoop(THREE.LoopOnce, 1).play() : null;
+      if (this.bakedAction) this.bakedAction.paused = true;
+    }
     this.tick();
   }
 
@@ -334,6 +391,11 @@ export class Viewer {
 
   setWireframe(on: boolean) {
     this.wireframe = on;
+    this.baked?.root.traverse(object => {
+      if (!(object instanceof THREE.Mesh)) return;
+      for (const material of [object.material].flat())
+        if (material instanceof THREE.MeshStandardMaterial) material.wireframe = on;
+    });
     if (this.mesh) for (const m of this.mesh.material as THREE.MeshStandardMaterial[]) m.wireframe = on;
   }
 

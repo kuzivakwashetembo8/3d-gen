@@ -4,14 +4,23 @@ import { CLIPS } from '../../core/anim/clips';
 import type { Ctx } from './context';
 import { $ } from './dom';
 
-export function header(ctx: Ctx): void {
+export function header(ctx: Ctx, soldier: boolean): void {
   const { store, cat, viewer } = ctx;
   const presetSel = $<HTMLSelectElement>('#preset');
   presetSel.append(new Option('Presets…', ''));
   for (const name of Object.keys(PRESETS)) presetSel.append(new Option(name, name));
+  presetSel.append(new Option('Soldier', 'Soldier'));
+  if (soldier) presetSel.value = 'Soldier';
   presetSel.addEventListener('change', () => {
     const name = presetSel.value;
     if (!name) return;
+    if (name === 'Soldier' || soldier) {
+      const target = new URL(location.href);
+      target.hash = new URLSearchParams({ preset: name }).toString();
+      history.pushState(null, '', target.href);
+      location.reload();
+      return;
+    }
     presetSel.value = '';
     store.replaceAll({ ...DEFAULT_PARAMS, ...PRESETS[name], name, detail: name === 'Finch' || name === 'Reese' ? 'medium' : store.params.detail });
     if (name === 'Reese') store.setExport({ mode: 'animated', format: 'glb', packaging: 'embedded', clips: CLIPS.map((c) => c.id), rootMotion: false });
