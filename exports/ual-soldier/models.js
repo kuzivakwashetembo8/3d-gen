@@ -3,7 +3,15 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {buildSmg} from './source/models/smg.js'
 import {buildRifle} from './source/models/rifle.js'
-import {buildPistol} from './source/models/pistol.js'
+import {p19} from './p19.js'
+const finishes={
+ steel_black:[0x282829,.50,.56],
+ steel:[0x19191a,.58,.42],
+ steel_bright:[0x161617,.57,.48],
+ polymer:[0x202020,.82,.04],
+ rubber:[0x121212,.91,0],
+ cavity:[0x050505,.95,0]
+}
 const colors={alu:0x727D88,alu_fine:0xAAB4BE,steel:0x343D47,steel_bright:0xCBD1D6,steel_black:0x202832,steel_soot:0x171D23,polymer:0x252A30,rubber:0x101316,cavity:0x080B0E,brass:0xB78A48,copper:0xA85E3E,glass:0x182D3C,lens:0x29495A,optic:0x303B45,red:0xA92E2E,white:0xD8DDE0,black:0x111418,shell:0xe7ebef,amber:0xff9228}
 export function weapon(id){
  const root=new T.Group(),parts={}
@@ -13,9 +21,10 @@ export function weapon(id){
   for(const a of Object.keys(g.attributes))if(!['position','normal'].includes(a))g.deleteAttribute(a)
   ;(parts[key]??=[]).push(g)
  }
- if(id==='vesper')vesper(add)
+ if(id==='p19')p19(add)
+ else if(id==='vesper')vesper(add)
  else{
-  const model=({m4a1:buildRifle,mpx9:buildSmg,p19:buildPistol})[id]()
+  const model=({m4a1:buildRifle,mpx9:buildSmg})[id]()
   const map={magazine:'magSeat',charging:'chargeRest',bolt:'boltRest',trigger:'triggerPivot',selector:'selectorPivot',slide:'slideRest'}
   for(const [name,assembly] of Object.entries({body:model.body,...model.moving})){
    const {pos=[0,0,0],rot=[0,0,0]}=model.nodes[map[name]]||{}
@@ -24,6 +33,13 @@ export function weapon(id){
  }
  for(const [key,geos] of Object.entries(parts)){
   const material=new T.MeshStandardMaterial({color:colors[key]??0x59636D,roughness:key==='shell'?.28:.45,metalness:/steel|alu/.test(key)?.48:.09,emissive:key==='amber'?0xff6200:0,emissiveIntensity:2})
+  if(id==='p19'){
+   const [color,roughness,metalness]=finishes[key]??finishes.steel
+   material.color.setHex(color)
+   material.roughness=roughness
+   material.metalness=metalness
+   material.envMapIntensity=.44
+  }
   material.name=key
   root.add(new T.Mesh(mergeGeometries(geos),material))
  }
