@@ -1,0 +1,18 @@
+{
+  "name": "shaw-tools",
+  "private": true,
+  "scripts": {
+    "base": "cd ../.. && tsx scripts/shaw.ts",
+    "finish": "node shaw.mjs && node audit.mjs",
+    "editable": "node shaw.mjs --editable && node audit.mjs Shaw-editable.glb"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "draco3dgltf": "^1.5.9",
+    "meshoptimizer": "^1.3.0",
+    "sharp": "^0.35.6",
+    "three": "^0.188.0"
+  }
+}

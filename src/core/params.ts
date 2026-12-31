@@ -322,6 +322,15 @@ export const PRESETS: Record<string, Partial<HumanParams>> = {
   },
   // G.T.D mission operative: photo-reference-derived starting point.
   // The long coat is procedural, with a white shirt visible beneath.
+  Shaw: {
+    seed: 20261102, gender: 0, age: 0.45, muscle: 0.56, weight: 0.4, height: 0.49, proportions: 0.75,
+    african: 0.02, asian: 0.02, caucasian: 0.96,
+    modifiers: { 'chin/chin-width': -0.21, 'head/head-fat': -0.12 },
+    eyes: 'darkbrown', eyebrows: 'eyebrow010', hair: 'ponytail01', hairColor: '#211919',
+    facialHair: 'none', outfit: 'female_elegantsuit01', shoes: 'heels', accessories: [],
+    detail: 'medium', rig: 'game', faceBones: true, faceShapes: true, speechShapes: true,
+    restPose: 'A', expression: 'neutral', weapon: 'none', animations: true,
+  },
   Reese: {
     seed: 20261102,
     gender: 1,

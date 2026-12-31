@@ -13,7 +13,7 @@ export function header(ctx: Ctx): void {
     const name = presetSel.value;
     if (!name) return;
     presetSel.value = '';
-    store.replaceAll({ ...DEFAULT_PARAMS, ...PRESETS[name], name, detail: name === 'Finch' || name === 'Reese' ? 'medium' : store.params.detail });
+    store.replaceAll({ ...DEFAULT_PARAMS, ...PRESETS[name], name, detail: ['Finch', 'Reese', 'Shaw'].includes(name) ? 'medium' : store.params.detail });
     if (name === 'Reese') store.setExport({ mode: 'animated', format: 'glb', packaging: 'embedded', clips: CLIPS.map((c) => c.id), rootMotion: false });
     if (name === 'Finch') store.setExport({ mode: 'animated', format: 'glb', packaging: 'embedded', clips: ['idle', 'talk', 'sit_idle'] });
   });

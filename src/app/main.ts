@@ -43,7 +43,7 @@ const shared = hash.get('c');
 const fromLink = shared ? decodeCharacter(shared, store.params.detail) : null;
 const presetName = hash.get('preset');
 if (fromLink) store.params = fromLink;
-else if (presetName && PRESETS[presetName]) store.params = { ...DEFAULT_PARAMS, ...PRESETS[presetName], name: presetName, detail: presetName === 'Finch' || presetName === 'Reese' ? 'medium' : store.params.detail };
+else if (presetName && PRESETS[presetName]) store.params = { ...DEFAULT_PARAMS, ...PRESETS[presetName], name: presetName, detail: ['Finch', 'Reese', 'Shaw'].includes(presetName) ? 'medium' : store.params.detail };
 if (!fromLink && presetName === 'Reese') {
   // Owner's Reese export workspace: GLB with every supported clip embedded.
   store.setExport({ mode: 'animated', format: 'glb', packaging: 'embedded', clips: CLIPS.map((c) => c.id), rootMotion: false });
