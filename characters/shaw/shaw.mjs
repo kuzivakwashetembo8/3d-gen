@@ -12,6 +12,8 @@ let nodes=r.listNodes(),bones=ref.listSkins()[0].listJoints()
 if(!bones.every((b,i)=>b.getName()===r.listSkins()[0].listJoints()[i].getName()))throw Error('Rig mismatch')
 let scale=nodes.find(n=>n.getName()==='Hips').getTranslation()[1]/bones.find(n=>n.getName()==='Hips').getTranslation()[1]
 for(let a of r.listAnimations()){
+ // The editor already baked Shaw’s gait and fitted the skirt.
+ if(a.getName()==='Walk') continue
  let source=ref.listAnimations().find(s=>s.getName()===a.getName())
  for(let c of a.listChannels()){
  let p=c.getTargetPath(),n=c.getTargetNode(),s=c.getSampler()
@@ -40,15 +42,6 @@ p.setAttribute('COLOR_0',d.createAccessor().setType('VEC3').setArray(colors).set
 }
 if(name==='Outfit'){
 m.setName('Midnight tuxedo').setNormalTexture(null).setMetallicFactor(0).setRoughnessFactor(.65)
-let joints=p.getAttribute('JOINTS_0'),weights=p.getAttribute('WEIGHTS_0')
-let indices=['LeftUpLeg','RightUpLeg','Hips','Spine'].map(b=>bones.findIndex(n=>n.getName()===b))
-for(let i=0;i<pos.length/3;i++){
-let [x,y,z]=pos.slice(i*3,i*3+3)
-if(y>=.86)continue
-let f=Math.max(0,Math.min(1,.5+x/.19)),k=Math.min(1,(.86-y)/.14)
-f=f*f*(3-2*f)
-joints.setElement(i,indices);weights.setElement(i,[k*f,k*(1-f),1-k,0])
-}
 let uv=p.getAttribute('TEXCOORD_0').getArray()
 for(let i=0;i<pos.length/3;i++){
 let [x,y,z]=pos.slice(3*i,3*i+3);uv[2*i]=.5+x;uv[2*i+1]=z>.055&&Math.abs(x)<.21?1.43-y:.93}

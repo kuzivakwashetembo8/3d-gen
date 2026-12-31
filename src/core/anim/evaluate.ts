@@ -443,6 +443,18 @@ export class Animator {
       if (mc) {
         // Motion capture: the source's world rotation applied to this bone's rest alignment.
         world[i] = qmul(mc, this.mocapRest(s.mocap!, g!, i));
+        // Work in world space so the planted foot retains its captured orientation.
+        if (this.rig.walkStyle === 'shaw' && clip.id === 'walk') {
+          const phase = 2 * Math.PI * time / clip.duration;
+          if (g === 'Hips') {
+            const roll = qaxis([0, 0, 1], -2.4 * Math.sin(phase));
+            const turn = qaxis([0, 1, 0], -2 * Math.cos(phase));
+            world[i] = qmul(qmul(roll, turn), world[i]);
+          } else if (g === 'LeftUpLeg' || g === 'RightUpLeg' || g === 'LeftLeg' || g === 'RightLeg') {
+            const inward = g.startsWith('Left') ? -4.6 : 4.6;
+            world[i] = qmul(qaxis([0, 0, 1], inward), world[i]);
+          }
+        }
         if (b.parent < 0) {
           const H = b.head[1];
           const h = s.mocap!.hips;

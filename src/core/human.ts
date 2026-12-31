@@ -386,6 +386,13 @@ export async function buildHuman(lib: AssetLibrary, p: HumanParams, opts: BuildO
       out[i] = src[i] * DM;
       out[i + 1] = (src[i + 1] - minY) * DM;
       out[i + 2] = src[i + 2] * DM;
+      if (p.walkStyle === 'shaw') {
+        // Ease the waist into the ribs and hips, leaving the arms outside the taper.
+        const h = (maxBodyY - minY) * DM;
+        const waist = (out[i + 1] / h - 0.622) / 0.053;
+        const torso = Math.max(0, Math.min(1, (0.14 - Math.abs(out[i]) / h) / 0.04));
+        out[i] *= 1 - 0.095 * torso * Math.exp(-waist * waist);
+      }
     }
     return out;
   };
@@ -413,6 +420,26 @@ export async function buildHuman(lib: AssetLibrary, p: HumanParams, opts: BuildO
       return [(s[0] / idx.length) * DM, (s[1] / idx.length - minY) * DM, (s[2] / idx.length) * DM];
     };
     let bones = placeBones(defs, joint);
+    // Let the centre of the skirt follow both thighs instead of pinning it to the pelvis.
+    if (p.walkStyle === 'shaw' && p.outfit === 'female_elegantsuit01' && p.rig === 'game') {
+      const skirt = out.find(([, mat]) => mat.name === 'Outfit')?.[0];
+      const joints = ['LeftUpLeg', 'RightUpLeg', 'Hips'].map(name => bones.findIndex(b => b.name === name));
+      if (skirt?.skin && joints.every(j => j >= 0)) {
+        const h = bones[joints[2]].head[1];
+        for (let i = 0; i < skirt.positions.length / 3; i++) {
+          const x = skirt.positions[i * 3] / h, y = skirt.positions[i * 3 + 1] / h;
+          if (y >= 1) continue;
+          // Give the advancing thigh clearance under the front panel.
+          const clearance = Math.min(1, (1 - y) / 0.17);
+          const z = skirt.positions[i * 3 + 2];
+          skirt.positions[i * 3 + 2] += 0.016 * h * clearance * Math.max(0, Math.min(1, z / (0.12 * h)));
+          const u = Math.max(0, Math.min(1, 0.5 + x / 0.23));
+          const left = u * u * (3 - 2 * u), thigh = Math.min(1, (1 - y) / 0.16);
+          skirt.skin.j.set([...joints, 0], i * 4);
+          skirt.skin.w.set([thigh * left, thigh * (1 - left), 1 - thigh, 0], i * 4);
+        }
+      }
+    }
     const handIdx = bones.findIndex((b) => b.name === (p.rig === 'full' ? 'wrist.R' : 'RightHand'));
     let hand: HandJoints = {
       wrist: joint('wrist.R____head'), index: joint('finger2-1.R____head'), middle: joint('finger3-1.R____head'),
@@ -425,7 +452,7 @@ export async function buildHuman(lib: AssetLibrary, p: HumanParams, opts: BuildO
     }
     const sizeK = ((maxBodyY - minY) * DM) / 1.8;
     bones.push(socketBone(hand, handIdx, sizeK));
-    rig = { type: p.rig, restPose: p.restPose, bones };
+    rig = { walkStyle: p.walkStyle, type: p.rig, restPose: p.restPose, bones };
 
     // Weapon: modelled in its own frame, mapped onto the socket and fitted to its reference pose.
     if (p.weapon && p.weapon !== 'none') {

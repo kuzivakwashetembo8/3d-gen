@@ -21,6 +21,7 @@ export interface RigBone {
 }
 
 export interface Rig {
+  walkStyle?: 'shaw';
   type: RigType;
   restPose: 'A' | 'T';
   bones: RigBone[];

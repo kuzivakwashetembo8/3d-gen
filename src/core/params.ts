@@ -10,6 +10,7 @@ export type Detail = (typeof DETAILS)[number];
 
 export interface HumanParams {
   name: string;
+  walkStyle?: 'shaw';
   seed: number;
   // Macro body controls, 0..1 (MakeHuman conventions)
   gender: number; // 0 female .. 1 male
@@ -325,7 +326,15 @@ export const PRESETS: Record<string, Partial<HumanParams>> = {
   Shaw: {
     seed: 20261102, gender: 0, age: 0.45, muscle: 0.56, weight: 0.4, height: 0.49, proportions: 0.75,
     african: 0.02, asian: 0.02, caucasian: 0.96,
-    modifiers: { 'chin/chin-width': -0.21, 'head/head-fat': -0.12 },
+    walkStyle: 'shaw', breastSize: 0.57,
+    modifiers: {
+      'chin/chin-width': -0.21, 'head/head-fat': -0.12,
+      'torso/torso-scale-horiz': -0.27, 'torso/torso-vshape': -0.24,
+      'armslegs/upperarm-shoulder-muscle': -0.27,
+      'hip/hip-scale-horiz': 0.48, 'hip/hip-scale-depth': 0.19,
+      'buttocks/buttocks-volume': 0.18,
+      'armslegs/upperleg-scale-horiz': 0.23, 'armslegs/upperleg-scale-depth': 0.18,
+    },
     eyes: 'darkbrown', eyebrows: 'eyebrow010', hair: 'ponytail01', hairColor: '#211919',
     facialHair: 'none', outfit: 'female_elegantsuit01', shoes: 'heels', accessories: [],
     detail: 'medium', rig: 'game', faceBones: true, faceShapes: true, speechShapes: true,
