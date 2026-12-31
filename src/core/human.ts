@@ -426,14 +426,22 @@ export async function buildHuman(lib: AssetLibrary, p: HumanParams, opts: BuildO
       const joints = ['LeftUpLeg', 'RightUpLeg', 'Hips'].map(name => bones.findIndex(b => b.name === name));
       if (skirt?.skin && joints.every(j => j >= 0)) {
         const h = bones[joints[2]].head[1];
+        // Taper the hidden upper thighs above the hem to keep swing poses inside the cloth.
+        const skin = out.find(([, mat]) => mat.name === 'Skin')?.[0];
+        if (skin) for (let i = 0; i < skin.positions.length; i += 3) {
+          const y = skin.positions[i + 1] / h;
+          if (y < 0.61 || y > 0.95 || Math.abs(skin.positions[i]) > 0.26 * h) continue;
+          const covered = Math.min(1, (y - 0.61) / 0.09, (0.95 - y) / 0.1);
+          skin.positions[i + 2] += (0.033 * h - skin.positions[i + 2]) * 0.32 * covered;
+        }
         for (let i = 0; i < skirt.positions.length / 3; i++) {
           const x = skirt.positions[i * 3] / h, y = skirt.positions[i * 3 + 1] / h;
           if (y >= 1) continue;
           // Give the advancing thigh clearance under the front panel.
           const clearance = Math.min(1, (1 - y) / 0.17);
           const z = skirt.positions[i * 3 + 2];
-          skirt.positions[i * 3 + 2] += 0.016 * h * clearance * Math.max(0, Math.min(1, z / (0.12 * h)));
-          const u = Math.max(0, Math.min(1, 0.5 + x / 0.23));
+          skirt.positions[i * 3 + 2] += 0.024 * h * clearance * Math.max(0, Math.min(1, z / (0.12 * h)));
+          const u = Math.max(0, Math.min(1, 0.5 + x / 0.18));
           const left = u * u * (3 - 2 * u), thigh = Math.min(1, (1 - y) / 0.16);
           skirt.skin.j.set([...joints, 0], i * 4);
           skirt.skin.w.set([thigh * left, thigh * (1 - left), 1 - thigh, 0], i * 4);
